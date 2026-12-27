@@ -1,4 +1,4 @@
-import { $, $$, api, esc, money, fmtDate, icon, CATEGORIES, vehicle, heartBtn, interestedText, mountLayout, requireLogin, toast, lightDismissFallback, placeFor } from './app.js';
+import { $, $$, api, esc, money, fmtDate, icon, CATEGORIES, vehicle, heartBtn, interestedText, mountLayout, requireLogin, toast, lightDismissFallback, placeFor, setupReveal, motionOK } from './app.js';
 
 await mountLayout();
 const id = new URLSearchParams(location.search).get('id');
@@ -25,7 +25,7 @@ const routeHTML = place ? `<h2>The route</h2>
   <div class="route-box">
     <div class="route-line">
       <div class="end"><strong>Nairobi</strong><small>Pick-up</small></div>
-      <div class="route-track" aria-hidden="true"><span>~${place.km} km</span></div>
+      <div class="route-track" aria-hidden="true">${v ? `<i class="route-van">${v.svg}</i>` : ''}<span>~${place.km} km</span></div>
       <div class="end"><strong>${esc(place.name)}</strong><small>${esc(t.duration || 'Destination')}</small></div>
     </div>
     <dl class="route-stats">
@@ -45,6 +45,8 @@ const galleryHTML = photos.length ? `<h2>Photos of ${esc(t.location.split(',')[0
 root.innerHTML = `
 <section class="tour-hero" style="padding:0">
   <img src="${esc(t.image)}" alt="" fetchpriority="high">
+  <div class="foliage leaf-r back" aria-hidden="true"><div class="mirror"><img src="/img/leaves-back.svg" alt=""></div></div>
+  <div class="foliage leaf-r front" aria-hidden="true"><div class="mirror"><img src="/img/leaves-front.svg" alt=""></div></div>
   <div class="wrap">
     <span class="badge">${cat.ico} ${esc(cat.label)}</span> ${t.featured ? '<span class="badge badge-hot">🔥 Featured</span>' : ''}
     <h1>${esc(t.title)}</h1>
@@ -102,6 +104,9 @@ root.innerHTML = `
 
 root.insertAdjacentHTML('beforeend', soldOut || past ? '' : `<div class="book-bar"><span class="price">${money(t.price)}<span class="per">per person · ${t.slots_left} left</span></span><a class="btn" href="#book">Book my slot</a></div>`);
 
+$$('.facts, .gallery, .timeline li, .ride-box, .route-box, .includes', root).forEach(el => el.classList.add('reveal'));
+setupReveal(root);
+
 let seats = 1;
 const maxSeats = Math.max(1, Math.min(20, t.slots_left));
 root.addEventListener('click', e => {
@@ -110,6 +115,7 @@ root.addEventListener('click', e => {
   seats = Math.min(maxSeats, Math.max(1, seats + Number(b.dataset.step)));
   $('#seats').textContent = seats;
   $('#total').textContent = money(seats * t.price);
+  if (motionOK()) $$('#seats, #total').forEach(el => el.animate([{ scale: 1.18, color: '#ff6b2c' }, { scale: 1 }], { duration: 260, easing: 'ease-out' }));
 });
 
 $('#book-btn').addEventListener('click', async () => {
@@ -142,7 +148,7 @@ lb.innerHTML = `<button class="close-x" type="button" aria-label="Close">×</but
   <figcaption><span>${esc(t.title)}</span><span id="lb-count"></span></figcaption></figure>`;
 document.body.append(lb); lightDismissFallback(lb);
 let cur = 0;
-const show = i => { cur = (i + photos.length) % photos.length; $('img', lb).src = photos[cur]; $('#lb-count').textContent = `${cur + 1} / ${photos.length}`; };
+const show = i => { cur = (i + photos.length) % photos.length; $('img', lb).src = photos[cur]; if (motionOK()) $('img', lb).animate([{ opacity: 0, scale: .98 }, { opacity: 1, scale: 1 }], { duration: 260, easing: 'ease-out' }); $('#lb-count').textContent = `${cur + 1} / ${photos.length}`; };
 $('.close-x', lb).addEventListener('click', () => lb.close());
 $('.prev', lb).addEventListener('click', () => show(cur - 1));
 $('.next', lb).addEventListener('click', () => show(cur + 1));

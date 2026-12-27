@@ -8,6 +8,25 @@ export const money = n => 'KES ' + Number(n || 0).toLocaleString('en-KE');
 export const fmtDate = (d, opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) =>
   new Date(d + (d.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-KE', opts);
 
+export const motionOK = () => matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+// A little scatter of leaves from a point on screen (saving a trip, tapping the jungle, surprise me)
+const LEAF_COLOURS = ['#3c9152', '#8bcb84', '#ffc145', '#ff6b2c', '#5a9e45'];
+export function burst(x, y, n = 14) {
+  if (!motionOK()) return;
+  for (let i = 0; i < n; i++) {
+    const el = Object.assign(document.createElement('i'), { className: 'bit' });
+    el.style.background = LEAF_COLOURS[i % LEAF_COLOURS.length];
+    document.body.append(el);
+    const a = Math.random() * 6.3, d = 50 + Math.random() * 110, dx = Math.cos(a) * d, dy = Math.sin(a) * d - 40, r = Math.random() * 720 - 360;
+    el.animate([
+      { transform: `translate(${x}px, ${y}px) scale(.3)`, opacity: 1 },
+      { transform: `translate(${x + dx}px, ${y + dy}px) rotate(${r / 2}deg)`, opacity: 1, offset: .45, easing: 'ease-in' },
+      { transform: `translate(${x + dx * 1.3}px, ${y + dy + 170}px) rotate(${r}deg) scale(.7)`, opacity: 0 }
+    ], { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.1,.8,.3,1)' }).finished.finally(() => el.remove());
+  }
+}
+
 export async function api(path, opts = {}) {
   const res = await fetch(path, {
     method: opts.method || (opts.body ? 'POST' : 'GET'),
@@ -102,6 +121,7 @@ export const PLACES = [
 export const placeFor = t => PLACES.find(p => p.match.test(`${t.location} ${t.title}`)) || null;
 export const driveText = p => p ? (/day/.test(p.hrs) ? `${p.hrs} from Nairobi` : `${p.hrs}h from Nairobi`) : '';
 export const daysUntil = d => Math.ceil((new Date(d + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 86400000);
+export const isPast = t => daysUntil(t.start_date) < 0;
 export const ridePill = t => {
   const v = vehicle(t.transport);
   return v ? `<span class="ride" title="${esc(t.transport_note || v.name)}">${v.svg.replace('<svg', '<svg width="30" height="18"')}${esc(v.short)}</span>` : '';
@@ -127,6 +147,9 @@ export async function mountLayout() {
   header.className = 'site-header';
   header.innerHTML = `<nav class="nav wrap" aria-label="Main">
       <a class="logo" href="/">${logo}</a>
+      <button class="theme-btn" type="button">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.500"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></button>
       <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="nav-links" id="nav-links">
@@ -134,11 +157,23 @@ export async function mountLayout() {
         <span id="nav-auth"></span>
       </div></nav>`;
   document.body.prepend(header);
+  setupTheme($('.theme-btn', header));
   const toggle = $('.nav-toggle', header);
   toggle.addEventListener('click', () => {
     const open = $('#nav-links').classList.toggle('open');
     toggle.setAttribute('aria-expanded', open);
   });
+  $('#nav-links').addEventListener('click', e => {
+    if (!e.target.closest('a')) return;
+    $('#nav-links').classList.remove('open'); toggle.setAttribute('aria-expanded', false);
+  });
+  // Mark the nav link for the section currently in the middle of the screen
+  const links = new Map($$('#nav-links > a').map(a => [a.hash.slice(1), a]));
+  const spy = new IntersectionObserver(es => es.forEach(en => {
+    const a = links.get(en.target.id);
+    en.isIntersecting ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+  }), { rootMargin: '-45% 0px -54% 0px' });
+  links.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
   if (document.body.classList.contains('has-hero')) {
     const onScroll = () => header.classList.toggle('solid', scrollY > 40);
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -158,6 +193,32 @@ export async function mountLayout() {
   renderNavAuth();
   setupReveal();
   document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
+}
+
+// ------------------------------------------------------------ day / night
+// Follows the device setting until the visitor picks one with the sun/moon button.
+function setupTheme(btn) {
+  const root = document.documentElement;
+  const apply = theme => {
+    root.dataset.theme = theme;
+    btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode');
+    btn.title = btn.getAttribute('aria-label');
+    $('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1510' : '#1f6b3c');
+  };
+  apply(root.dataset.theme || 'light');
+  btn.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('gv-theme', next); } catch { /* private mode: lasts for this page only */ }
+    if (!document.startViewTransition || !motionOK()) return apply(next);
+    const r = btn.getBoundingClientRect();
+    root.style.setProperty('--tx', `${r.left + r.width / 2}px`); root.style.setProperty('--ty', `${r.top + r.height / 2}px`);
+    root.classList.add('theming');
+    document.startViewTransition(() => apply(next)).finished.finally(() => root.classList.remove('theming'));
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    try { if (localStorage.getItem('gv-theme')) return; } catch { /* ignore */ }
+    apply(e.matches ? 'dark' : 'light');
+  });
 }
 
 export function renderNavAuth() {
@@ -261,7 +322,8 @@ export async function toggleInterest(tourId, btn) {
   try {
     const r = on ? await api('/api/interests', { body: { tour_id: id } }) : await api(`/api/interests/${id}`, { method: 'DELETE' });
     on ? state.interests.add(id) : state.interests.delete(id);
-    $$(`[data-interest="${id}"]`).forEach(b => { b.setAttribute('aria-pressed', on); $('.lbl', b).textContent = on ? 'Interested' : "I'm interested"; });
+    $$(`[data-interest="${id}"]`).forEach(b => { b.setAttribute('aria-pressed', on); $('.lbl', b).textContent = on ? 'Interested' : "I'm interested"; b.classList.toggle('pop', on); });
+    if (on && btn) { const r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
     $$(`[data-interest-count="${id}"]`).forEach(el => el.textContent = interestedText(r.count));
     toast(on ? 'Saved! Find it under Account → Interested. Pay whenever you\'re ready.' : 'Removed from your interested list.', on ? 'ok' : '');
   } catch (e) { toast(e.message, 'err'); }
@@ -283,10 +345,11 @@ export function cardHTML(t) {
   const cat = CATEGORIES[t.category] || { label: t.category, ico: '🧭' };
   const p = placeFor(t);
   const days = daysUntil(t.start_date);
-  const soon = t.slots_left && days >= 0 && days <= 14
+  const past = days < 0;
+  const soon = past ? '<span class="leaving gone">Departed</span>' : t.slots_left && days >= 0 && days <= 14
     ? `<span class="leaving">${days === 0 ? 'Leaves today' : days === 1 ? 'Leaves tomorrow' : `Leaves in ${days} days`}</span>` : '';
   const level = t.difficulty ? `<span class="level level-${esc(t.difficulty.toLowerCase())}" title="Difficulty">${esc(t.difficulty)}</span>` : '';
-  return `<article class="card reveal">
+  return `<article class="card reveal${past ? ' past' : ''}" data-trip="${t.id}">
     <div class="card-media">
       <img src="${esc(t.image)}" alt="" loading="lazy" decoding="async">
       <span class="badge">${cat.ico} ${esc(cat.label)}</span>
@@ -299,18 +362,35 @@ export function cardHTML(t) {
       <div class="card-tags">${ridePill(t)}${p ? `<span class="drive" title="${esc(driveText(p))}, approx. ${p.km} km by road">${icon.route}${esc(p.hrs)}${/day/.test(p.hrs) ? '' : 'h'} drive</span>` : ''}</div>
       <div class="meter" role="img" aria-label="${pct}% booked"><i style="width:${pct}%"></i></div>
       <div class="slots-text"><span>${t.slots_booked} booked</span>${t.slots_left ? `<b class="${t.slots_left <= 8 ? 'low' : ''}">${t.slots_left} slots left</b>` : '<b class="low">Sold out</b>'}</div>
-      <div class="card-foot"><span class="price">${money(t.price)}<span class="per">per person</span></span>${heartBtn(t)}${t.slots_left ? `<a class="btn" href="/tour?id=${t.id}#book">Book</a>` : ''}</div>
+      <div class="card-foot"><span class="price">${money(t.price)}<span class="per">per person</span></span>${heartBtn(t)}${past ? `<a class="btn btn-dark" href="/tour?id=${t.id}">View</a>` : t.slots_left ? `<a class="btn" href="/tour?id=${t.id}#book">Book</a>` : ''}</div>
     </div></article>`;
+}
+
+// Cards tilt towards the pointer
+if (matchMedia('(pointer: fine)').matches && motionOK()) {
+  document.addEventListener('pointermove', e => {
+    const c = e.target.closest?.('.card:not(.skel)');
+    if (!c) return;
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    c.style.setProperty('--ax', -y); c.style.setProperty('--ay', x || .001);
+    c.style.setProperty('--tilt', `${Math.min(9, Math.hypot(x, y) * 14)}deg`);
+    c.style.setProperty('--gx', `${(x + .5) * 100}%`); c.style.setProperty('--gy', `${(y + .5) * 100}%`);
+  }, { passive: true });
+  document.addEventListener('pointerout', e => {
+    const c = e.target.closest?.('.card');
+    if (c && !c.contains(e.relatedTarget)) c.style.setProperty('--tilt', '0deg');
+  });
 }
 
 // ------------------------------------------------------------ scroll reveal
 let io;
 export function setupReveal(root = document) {
-  if (!matchMedia('(prefers-reduced-motion: no-preference)').matches || !('IntersectionObserver' in window)) {
+  if (!motionOK() || !('IntersectionObserver' in window)) {
     $$('.reveal', root).forEach(el => el.classList.add('in')); return;
   }
-  io ||= new IntersectionObserver(entries => entries.forEach(en => {
-    if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+  io ||= new IntersectionObserver(entries => entries.filter(en => en.isIntersecting).forEach((en, i) => {
+    en.target.style.setProperty('--i', Math.min(i, 6));   // items arriving together come in one after another
+    en.target.classList.add('in'); io.unobserve(en.target);
   }), { rootMargin: '0px 0px -8% 0px' });
   $$('.reveal:not(.in)', root).forEach(el => io.observe(el));
 }
