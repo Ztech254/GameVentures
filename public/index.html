@@ -9,16 +9,40 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=National+Park:wght@600;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('gv-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { document.documentElement.dataset.theme = 'light'; }</script>
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ff6b2c'/%3E%3Cpath d='m3 19 6-10 4 6 2-3 6 7z' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
 </head>
-<body class="has-hero">
+<body class="has-hero jungle">
 <main>
   <section class="hero" aria-labelledby="hero-title">
+   <div class="stage" id="stage">
     <div class="hero-media">
-      <img src="https://images.unsplash.com/photo-1523805009345-7448845a9e53?auto=format&fit=crop&w=2000&q=70" alt="" fetchpriority="high">
+      <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2000&q=70" alt="" fetchpriority="high">
+      <div class="beams"></div>
     </div>
+    <div class="beyond">
+      <img src="https://images.unsplash.com/photo-1489392191049-fc10c97e64b6?auto=format&fit=crop&w=2200&q=75" alt="">
+      <div class="sky"><div class="sun"></div><div class="birds"><svg viewBox="0 0 40 16"><path d="M2 5Q12 0 20 11Q28 0 38 5"/></svg><svg viewBox="0 0 40 16"><path d="M2 5Q12 0 20 11Q28 0 38 5"/></svg><svg viewBox="0 0 40 16"><path d="M2 5Q12 0 20 11Q28 0 38 5"/></svg></div></div>
+      <div class="beyond-text"><strong>Now follow the trail.</strong><p>Hikes, safaris, rivers and road trips, all leaving from Nairobi.</p></div>
+      <div class="journey" id="journey">
+        <svg viewBox="0 0 1200 360" aria-hidden="true">
+          <path class="j-base" d="M40 316C160 250 250 340 390 290S600 200 730 246 930 230 1075 160"/>
+          <path class="j-done" pathLength="100" d="M40 316C160 250 250 340 390 290S600 200 730 246 930 230 1075 160"/>
+          <circle class="j-start" cx="40" cy="316" r="9"/><text x="40" y="350" text-anchor="middle">Nairobi</text>
+          <g class="j-car"></g>
+        </svg>
+        <ul id="stops"></ul>
+      </div>
+    </div>
+    <div class="foliage leaf-l back" aria-hidden="true"><img src="/img/leaves-back.svg" alt=""></div>
+    <div class="foliage leaf-r back" aria-hidden="true"><div class="mirror"><img src="/img/leaves-back.svg" alt=""></div></div>
+    <canvas class="fireflies" id="fireflies" aria-hidden="true"></canvas>
+    <div class="foliage leaf-l front" aria-hidden="true"><img src="/img/leaves-front.svg" alt=""></div>
+    <div class="foliage leaf-r front" aria-hidden="true"><div class="mirror"><img src="/img/leaves-front.svg" alt=""></div></div>
+    <div class="foliage canopy" aria-hidden="true"><img src="/img/canopy.svg" alt=""></div>
+    <div class="foliage undergrowth" aria-hidden="true"><div class="fern"></div></div>
     <div class="wrap hero-content">
       <span class="eyebrow"><span class="dot"></span> New trips &amp; convoys rolling out every week</span>
       <h1 id="hero-title">Wild Kenya is <span class="accent">calling.</span></h1>
@@ -36,7 +60,7 @@
       </form>
       <div class="hero-quick" aria-label="Popular right now">
         <span>Popular:</span>
-        <a href="/?q=Longonot#trips">⛰️ Longonot</a><a href="/?q=Mara#trips">🦁 Maasai Mara</a><a href="/?q=Diani#trips">🏖️ Diani road trip</a><a href="/#explore">🗺️ Browse the map</a>
+        <a href="/?q=Longonot#trips">⛰️ Longonot</a><a href="/?q=Mara#trips">🦁 Maasai Mara</a><a href="/?q=Diani#trips">🏖️ Diani road trip</a><a href="/#explore">🗺️ Browse the map</a><button type="button" id="surprise">🎲 Surprise me</button>
       </div>
       <div class="hero-stats">
         <div><strong>12k+</strong><span>Adventurers hosted</span></div>
@@ -44,7 +68,7 @@
         <div><strong>4x4</strong><span>Land Cruiser fleet</span></div>
       </div>
     </div>
-    <a class="scroll-cue" href="#spotlight" aria-label="Scroll to the featured trip"></a>
+   </div>
   </section>
 
   <div class="trust" aria-label="Why travel with us">
@@ -59,7 +83,7 @@
   <section class="spotlight-section" id="spotlight" aria-labelledby="spot-title">
     <div class="wrap">
       <div class="section-head reveal">
-        <div><span class="kicker">⚡ Adventure spotlight</span><h2 id="spot-title">This weekend's must-do</h2>
+        <div><span class="kicker">⚡ Adventure spotlight</span><h2 id="spot-title">Our next must-do</h2>
           <p>Our hand-picked trip of the moment. Slots go fast — save it now, pay when you're ready.</p></div>
         <span class="stamp">Limited slots</span>
       </div>
@@ -68,6 +92,8 @@
   </section>
 
   <section id="categories" aria-labelledby="cat-title">
+    <div class="peek l" aria-hidden="true"><img src="/img/leaves-back.svg" alt=""></div>
+    <div class="peek r" aria-hidden="true"><div class="mirror"><img src="/img/leaves-front.svg" alt=""></div></div>
     <div class="wrap">
       <div class="section-head reveal"><div><span class="kicker">Choose your vibe</span><h2 id="cat-title">What gets your heart racing?</h2></div></div>
       <div class="cat-grid" id="cat-grid"></div>
@@ -75,6 +101,8 @@
   </section>
 
   <section id="trips" aria-labelledby="trips-title" style="padding-top:0">
+    <div class="peek r" aria-hidden="true"><div class="mirror"><img src="/img/leaves-back.svg" alt=""></div></div>
+    <div class="floor" aria-hidden="true"></div>
     <div class="wrap">
       <div class="road" aria-hidden="true"></div>
       <div class="section-head reveal">
@@ -82,7 +110,7 @@
           <p id="trips-sub">Every trip includes transport from Nairobi, expert guides and memories you'll brag about.</p></div>
       </div>
       <div class="filters" id="filters" role="group" aria-label="Filter trips"></div>
-      <div class="grid" id="grid" style="margin-top:24px" aria-live="polite"></div>
+      <div class="grid" id="grid" style="margin-top:24px" aria-live="polite"><div class="card skel" aria-hidden="true"><div class="card-media"></div><div class="card-body"><i></i><i></i><i></i></div></div><div class="card skel" aria-hidden="true"><div class="card-media"></div><div class="card-body"><i></i><i></i><i></i></div></div><div class="card skel" aria-hidden="true"><div class="card-media"></div><div class="card-body"><i></i><i></i><i></i></div></div></div>
     </div>
   </section>
 
@@ -133,6 +161,7 @@
   </section>
 
   <section class="fleet" id="fleet" aria-labelledby="fleet-title">
+    <div class="peek r" aria-hidden="true"><div class="mirror"><img src="/img/leaves-back.svg" alt=""></div></div>
     <div class="wrap">
       <div class="section-head reveal"><div><span class="kicker">The ride is part of the adventure</span><h2 id="fleet-title">Ride in style, ride rugged</h2>
         <p>Every slot includes your seat. No matatu hopping, no stress — just hop in at the meeting point and enjoy the road.</p></div></div>
@@ -141,6 +170,7 @@
   </section>
 
   <section class="how" id="how" aria-labelledby="how-title">
+    <div class="peek l" aria-hidden="true"><img src="/img/leaves-back.svg" alt=""></div>
     <div class="wrap">
       <div class="section-head reveal"><div><span class="kicker">Easy as 1-2-3-4</span><h2 id="how-title">From scrolling to summiting</h2></div></div>
       <ol class="steps">
@@ -152,7 +182,8 @@
     </div>
   </section>
 
-  <section aria-labelledby="love-title">
+  <section class="love" aria-labelledby="love-title">
+    <div class="peek r" aria-hidden="true"><div class="mirror"><img src="/img/leaves-back.svg" alt=""></div></div>
     <div class="wrap">
       <div class="section-head reveal"><div><span class="kicker">Adventurers say</span><h2 id="love-title">Stories from the trail</h2></div></div>
       <div class="quotes">
@@ -163,7 +194,8 @@
     </div>
   </section>
 
-  <section style="padding-top:0">
+  <section class="cta">
+    <div class="floor" aria-hidden="true"></div>
     <div class="wrap">
       <div class="cta-band reveal">
         <h2>Your next story starts here.</h2>
@@ -173,6 +205,7 @@
     </div>
   </section>
 </main>
+<div class="trail" aria-hidden="true"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.5" cy="4" r="1.8" fill="currentColor"/><path d="m12 8-1 6 3 3 1 5M11 14l-3 8M12 9l4 3h2M9 8 7 12M18.500 10v12"/></svg></i></div>
 <script type="module" src="/js/home.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { $, $$, api, esc, money, fmtDate, icon, ridePill, mountLayout, openAuth, state, toast } from './app.js';
+import { $, $$, api, esc, money, fmtDate, icon, ridePill, mountLayout, openAuth, state, toast, burst, daysUntil } from './app.js';
 
 await mountLayout();
 
@@ -35,6 +35,13 @@ function showTab(tab) {
 
 const thumb = img => `<div class="thumb"><img src="${esc(img)}" alt="" loading="lazy"></div>`;
 
+// Countdown on a confirmed booking
+function goBadge(date) {
+  const d = daysUntil(date);
+  if (d < 0) return '<span class="go-badge"><small>Trip done</small></span>';
+  return `<span class="go-badge">${d === 0 ? '<strong>Today!</strong>' : `<strong>${d}</strong><small>day${d === 1 ? '' : 's'} to go</small>`}</span>`;
+}
+
 async function renderBookings() {
   const list = await api('/api/bookings/mine');
   const visible = list.filter(b => b.status !== 'cancelled');
@@ -52,7 +59,7 @@ async function renderBookings() {
       </div>
       <div class="actions">
         ${canPay ? `<button class="btn btn-sm" data-pay="${b.id}">Pay ${money(b.amount)}</button><button class="btn btn-ghost btn-sm" data-cancel="${b.id}">Cancel</button>` : ''}
-        ${b.status === 'paid' ? `<span class="small" style="text-align:center">🎉 See you on the trail!</span>` : ''}
+        ${b.status === 'paid' ? goBadge(b.start_date) : ''}
       </div></article>`;
   }).join('') : `<div class="empty"><h3>No bookings yet</h3><p>Your next story is one click away.</p><a class="btn" href="/#trips">Browse trips</a></div>`;
 }
@@ -61,7 +68,7 @@ async function renderInterested() {
   const list = await api('/api/interests/mine');
   $('#c-interested').textContent = list.length;
   $('#panel-interested').innerHTML = list.length ? `
-    <div class="panel" style="background:#fff4e3"><b>No pressure 🧡</b> These are trips you've saved. Our team may reach out with updates and reminders.
+    <div class="panel" style="background:var(--note)"><b>No pressure 🧡</b> These are trips you've saved. Our team may reach out with updates and reminders.
       Slots are only guaranteed once paid — so book early for popular trips.</div>` + list.map(t => `
     <article class="row-card">
       ${thumb(t.image)}
@@ -102,12 +109,14 @@ document.addEventListener('click', async e => {
 async function watchPayment(bookingId) {
   showTab('bookings');
   history.replaceState(null, '', location.pathname);
+  let paid = false;
   for (let i = 0; i < 20; i++) {
     const { status } = await api(`/api/bookings/${bookingId}/verify`, { body: {} }).catch(() => ({}));
-    if (status === 'paid') { toast('Payment received - your slot is locked in! 🎉', 'ok'); break; }
+    if (status === 'paid') { toast('Payment received - your slot is locked in! 🎉', 'ok'); paid = true; break; }
     if (status === 'failed') { toast('Payment was not completed. You can try again.', 'err'); break; }
     if (status === 'refund_due') { toast('The trip filled up before your payment landed - we will refund you.', 'err'); break; }
     await new Promise(r => setTimeout(r, 2500));
   }
   await Promise.all([renderBookings(), renderInterested()]);
+  if (paid) [.25, .5, .75].forEach((x, i) => setTimeout(() => burst(innerWidth * x, innerHeight * .45, 24), i * 220));
 }
